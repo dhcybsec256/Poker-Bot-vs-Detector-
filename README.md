@@ -41,8 +41,3 @@ The project is intended to use a simplified, controlled poker simulation environ
 
 Implementation details, dependencies and instructions for running the simulation will be added as development progresses.
 
-## Repository Status
-
-**Current stage:** Initial repository setup.
-
-No poker engine, bot or detector implementation has been added yet.

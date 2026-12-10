@@ -8,7 +8,7 @@ Over several rounds, a poker bot attempts to improve its performance while avoid
 
 The project aims to investigate the trade-off between winning performance and remaining undetected.
 
-## Project Structure
+## Project Structure (uncomplete)
 
 ```text
 poker-bot-vs-detector/

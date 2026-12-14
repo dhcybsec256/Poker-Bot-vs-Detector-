@@ -1,2 +1,3 @@
 treys
 pytest
+ruff

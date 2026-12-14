@@ -6,6 +6,7 @@ and reads those logs back.
 from __future__ import annotations
 
 import json
+import random
 import secrets
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,8 +23,10 @@ class PlayerLabel:
     type: str  # "bot" or "human_sim"
     version: str  # e.g. "bot_v0"
 
-def new_player_id() -> str:
-    return "p_" + secrets.token_hex(3)
+def new_player_id(rng: random.Random | None = None) -> str:
+    if rng is None:
+        return "p_" + secrets.token_hex(3)
+    return f"p_{rng.getrandbits(24):06x}"
 
 def hand_to_dict(
     result: HandResult, match_id: str, round_num: int, player_ids: Sequence[str]

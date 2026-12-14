@@ -1,0 +1,10 @@
+# Linter settings: run with `ruff check .`
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = ["data", "logs"]
+
+[lint]
+# Real-bug checks only: syntax errors, undefined names, unused imports/variables.
+# Style rules can be added later once both of us agree on them.
+select = ["E4", "E7", "E9", "F"]

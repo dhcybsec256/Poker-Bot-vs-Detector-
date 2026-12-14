@@ -1,0 +1,9 @@
+{
+    "name": "tiny",
+    "seed": 1,
+    "n_players": 10,
+    "bot_share": 0.2,
+    "sessions_per_player": 2,
+    "hands_per_session": 20,
+    "hands_jitter": 5
+  }

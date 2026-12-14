@@ -1,0 +1,11 @@
+{
+    "name": "pilot",
+    "seed": 1,
+    "round_num": 0,
+    "n_players": 100,
+    "bot_share": 0.10,
+    "sessions_per_player": 10,
+    "hands_per_session": 200,
+    "hands_jitter": 50,
+    "out_dir": "logs"
+  }

@@ -86,7 +86,9 @@ class HumanPlayer:
     def _preflop(self, obs: Observation, legal: Sequence[ActionType]) -> ActionType:
         p, t = self.params, self.tilt * self.params.tilt_strength
         pct = hand_percentile(obs.hole_cards) + self.rng.gauss(0, p.noise / 2)
-        top = lambda share: pct >= 1 - min(1.0, share)  
+
+        def top(share: float) -> bool:
+            return pct >= 1 - min(1.0, share)
 
         acted = any(
             isinstance(e, ActionTaken) and e.seat == obs.seat and e.street is Street.PREFLOP

@@ -14,13 +14,10 @@ class RandomPlayer:
     def act(self, obs, legal):
         return Decision(self.rng.choice(legal), 1000.0)
 
-# testing pot odds works
 def test_pot_odds():
     assert pot_odds(0, 10) == 0.0
     assert pot_odds(2, 4) == pytest.approx(1 / 3)
     assert pot_odds(4, 12) == pytest.approx(0.25)
-
-# testing decision logic works
 
 def test_strong_hand_bets_when_unopened():
     assert choose_action(0.85, 0, 4, NO_BET) == A.BET
@@ -48,8 +45,6 @@ def test_never_folds_when_checking_is_free():
     for eq in (0.0, 0.1, 0.3, 0.5):
         assert choose_action(eq, 0, 4, NO_BET) != A.FOLD
 
-# check equity from engine observations
-
 def test_preflop_uses_table():
     state = HandState(2, 0, GameConfig(), random.Random(42))
     obs = state.observation(state.to_act)
@@ -63,8 +58,6 @@ def test_postflop_equity_is_a_probability():
     obs = state.observation(state.to_act)
     eq = estimate_equity(obs, 300, random.Random(0))
     assert 0.0 <= eq <= 1.0
-
-# check that the bot can play through the engine
 
 def test_bot_plays_through_engine():
     """ 200 hands with no illegal actions; constant think time """

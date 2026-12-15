@@ -34,8 +34,11 @@ def play_hand(
             decision = Decision(ActionType(decision))
         state.apply(decision.action, decision.think_ms)
     assert state.result is not None
+    for seat, player in enumerate(players):
+        hand_over = getattr(player, "hand_over", None)
+        if hand_over is not None:
+            hand_over(state.observation(seat))
     return state.result
-
 
 class Table:
     def __init__(

@@ -4,7 +4,6 @@ HumanPlayer: a simulated human that plays through the engine
 
 from __future__ import annotations
 
-import math
 import random
 from typing import Sequence
 
@@ -15,8 +14,9 @@ from bot.preflop import load_table
 from engine import ActionTaken, ActionType, Decision, HandEnded, Observation, Street
 
 from .archetypes import HumanParams, draw_params
+from .timing import TimingModel, draw_timing
 
-VERSION = "human_v0"
+VERSION = "human_v1"
 
 def _combos(key: str) -> int:
     return 6 if len(key) == 2 else (4 if key[2] == "s" else 12)
@@ -46,8 +46,8 @@ def hand_percentile(hole) -> float:
 def _to_treys(cards) -> list[int]:
     return [TreysCard.new(str(c)) for c in cards]
 
-def placeholder_think_ms(rng: random.Random, obs: Observation, action: ActionType) -> float:
-    return rng.lognormvariate(math.log(1200), 0.5)
+def _closeness(distance: float, width: float = 0.1) -> float:
+    return max(0.0, 1.0 - abs(distance) / width)
 
 class HumanPlayer:
     version = VERSION
@@ -58,23 +58,27 @@ class HumanPlayer:
         seed: int | None = None,
         params: HumanParams | None = None,
         n_samples: int = 100,
-        timing=placeholder_think_ms,
+        timing: TimingModel | None = None,
     ) -> None:
         self.rng = random.Random(seed)
         self.archetype = archetype
         self.params = params or draw_params(archetype, self.rng)
         self.n_samples = n_samples
-        self.timing = timing
-        self.tilt = 0.0 
+        self.timing = timing or TimingModel(draw_timing(archetype, self.rng))
+        self.timing_rng = random.Random(self.rng.getrandbits(64))
+        self.tilt = 0.0
+        self._closeness = 0.0  
 
     def act(self, obs: Observation, legal: Sequence[ActionType]) -> Decision:
         if self.rng.random() < self.params.mistake:
             action = self.rng.choice(list(legal))
+            self._closeness = 0.5
         elif obs.street is Street.PREFLOP:
             action = self._preflop(obs, legal)
         else:
             action = self._postflop(obs, legal)
-        return Decision(action, self.timing(self.rng, obs, action))
+        ms = self.timing.think_ms(self.timing_rng, obs, action, self._closeness, self.tilt)
+        return Decision(action, ms)
 
     def hand_over(self, obs: Observation) -> None:
         """Tilt: a big loss sets it, and it fades over the next hands."""
@@ -97,7 +101,11 @@ class HumanPlayer:
         is_button = obs.seat == obs.button
         raise_ = ActionType.RAISE
 
+        def near(*shares: float) -> None:
+            self._closeness = max(_closeness(pct - (1 - min(1.0, s + 0.15 * t))) for s in shares)
+
         if is_button and not acted: 
+            near(p.sb_raise, p.sb_raise + p.sb_limp)
             if top(p.sb_raise + 0.15 * t):
                 return raise_
             if top(p.sb_raise + p.sb_limp + 0.15 * t):
@@ -105,13 +113,16 @@ class HumanPlayer:
             return ActionType.FOLD
 
         if not acted and obs.to_call == 0:  
+            near(p.bb_raise_vs_limp)
             return raise_ if raise_ in legal and top(p.bb_raise_vs_limp + 0.15 * t) else ActionType.CHECK
 
         if not acted: 
+            near(p.bb_3bet, p.bb_defend)
             if raise_ in legal and top(p.bb_3bet + 0.15 * t):
                 return raise_
             return ActionType.CALL if top(p.bb_defend + 0.15 * t) else ActionType.FOLD
 
+        near(p.reraised_raise)
         if raise_ in legal and top(p.reraised_raise + 0.15 * t):
             return raise_
         return ActionType.FOLD if pct < p.reraised_fold * (1 - t) else ActionType.CALL
@@ -128,14 +139,16 @@ class HumanPlayer:
 
         if obs.to_call == 0:
             aggressive = ActionType.BET if ActionType.BET in legal else ActionType.RAISE
+            self._closeness = _closeness(eq - (p.bet_equity - 0.08 * t))
             wants = eq >= p.bet_equity - 0.08 * t or self.rng.random() < p.bluff + 0.1 * t
             return aggressive if wants and aggressive in legal else ActionType.CHECK
 
+        pot_odds = obs.to_call / (obs.pot + obs.to_call)
+        self._closeness = _closeness(eq - (pot_odds + p.call_margin - 0.05 * t))
         if ActionType.RAISE in legal and (
             eq >= p.raise_equity - 0.08 * t or self.rng.random() < (p.bluff + 0.1 * t) / 2
         ):
-            return ActionType.RAISE  
-        pot_odds = obs.to_call / (obs.pot + obs.to_call)
+            return ActionType.RAISE
         if eq >= pot_odds + p.call_margin - 0.05 * t:
             return ActionType.CALL
         return ActionType.FOLD
